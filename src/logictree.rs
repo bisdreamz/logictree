@@ -1,11 +1,7 @@
-use crate::feature::Value;
 use crate::node::Node;
 use crate::{Feature, PredictionHandler, PredictionResult};
-use dashmap::DashMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use std::string::ToString;
-use std::sync::Arc;
 
 /// A high-performance decision tree that accumulates outcomes at each node and
 /// enables the user to define complex prediction logic, while supporting online learning.
@@ -23,32 +19,21 @@ where
     H: PredictionHandler<I, O>,
 {
     features: Vec<String>,
-    root: DashMap<Value, Node<I, O, H>>,
+    root: Node<I, O, H>,
 }
 
 impl<I, O, H> LogicTree<I, O, H>
 where
     H: PredictionHandler<I, O> + for<'de> Deserialize<'de> + Serialize,
 {
-    fn root_value() -> Value {
-        Value::String("root".to_string())
-    }
-
     /// Construct a new LogicTree with the provided features.
     /// Features are immutable and ordering depicts the tree
     /// layout. For example, typically lower cardinality
     /// features may be placed first.
     pub fn new(features: Vec<String>, handler: H) -> LogicTree<I, O, H> {
-        let map = DashMap::new();
-
-        map.insert(
-            Self::root_value(),
-            Node::new(Arc::new(handler.new_instance())),
-        );
-
         LogicTree {
             features,
-            root: map,
+            root: Node::new(handler.new_instance()),
         }
     }
 
@@ -177,10 +162,7 @@ where
     pub fn train(&self, features: &Vec<Feature>, update: &I) -> Result<(), String> {
         self.validate(&features)?;
 
-        self.root
-            .get(&Self::root_value())
-            .expect("should have root node!")
-            .train(features, update);
+        self.root.train(features, update);
 
         Ok(())
     }
@@ -246,11 +228,7 @@ where
     pub fn predict(&self, features: &Vec<Feature>) -> Result<Option<PredictionResult<O>>, String> {
         self.validate(&features)?;
 
-        let (value, depth) = self
-            .root
-            .get(&Self::root_value())
-            .expect("should have root node!")
-            .predict(features, 0);
+        let (value, depth) = self.root.predict(features, 0);
 
         Ok(value.map(|v| PredictionResult {
             value: v,
@@ -272,18 +250,12 @@ where
     /// Perform pruning of the tree per each handler's `should_prune()` logic.
     /// Returns true if the root node itself was pruned (entire tree empty).
     pub fn prune(&self) -> bool {
-        self.root
-            .get(&Self::root_value())
-            .expect("should have root node!")
-            .should_prune()
+        self.root.should_prune()
     }
 
     /// Return the count of nodes in this tree.
     /// If `leaf_only` is true, counts only leaf nodes (no children).
     pub fn size(&self, leaf_only: bool) -> u32 {
-        self.root
-            .get(&Self::root_value())
-            .expect("should have root node!")
-            .size(leaf_only)
+        self.root.size(leaf_only)
     }
 }

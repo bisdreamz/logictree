@@ -14,7 +14,7 @@ pub(crate) struct Node<I, O, H>
 where
     H: PredictionHandler<I, O>,
 {
-    pub handler: Arc<H>,
+    pub handler: H,
     pub children: RwLock<HashMap<Value, Arc<Node<I, O, H>>>>,
     _phantom: PhantomData<(I, O)>,
 }
@@ -23,7 +23,7 @@ impl<I, O, H> Node<I, O, H>
 where
     H: PredictionHandler<I, O>,
 {
-    pub fn new(handler: Arc<H>) -> Node<I, O, H> {
+    pub fn new(handler: H) -> Node<I, O, H> {
         Node {
             handler,
             children: RwLock::new(HashMap::new()),
@@ -34,29 +34,28 @@ where
     pub fn train(&self, stack: &[Feature], input: &I) {
         self.handler.train(input, stack.first());
 
-        if stack.is_empty() {
+        let Some((feature, remaining)) = stack.split_first() else {
             return;
-        }
-
-        let feat = &stack[0];
+        };
 
         let children_to_train: SmallVec<[Arc<Node<I, O, H>>; 1]> = {
             let mut children = self.children.write();
-            feat.values
+
+            feature
+                .values
                 .iter()
                 .map(|value| {
-                    children
-                        .entry(value.clone())
-                        .or_insert_with(|| {
-                            Arc::new(Node::new(Arc::new(self.handler.new_instance())))
-                        })
-                        .clone()
+                    Arc::clone(
+                        children
+                            .entry(value.clone())
+                            .or_insert_with(|| Arc::new(Node::new(self.handler.new_instance()))),
+                    )
                 })
                 .collect()
         };
 
         for child in children_to_train {
-            child.train(&stack[1..], input);
+            child.train(remaining, input);
         }
     }
 

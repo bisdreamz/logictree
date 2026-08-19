@@ -87,7 +87,7 @@
 //!
 //! # Performance
 //!
-//! - **Thread-safe**: Uses DashMap for lock-free concurrent access
+//! - **Thread-safe**: Uses read-write locks for concurrent access
 //! - **Zero-allocation**: Single-value features use SmallVec (inline storage)
 //! - **Fast predictions**: ~1M predictions/second on modern CPUs
 //! - **Automatic deduplication**: Multi-value features deduplicate via HashSet

@@ -4,7 +4,7 @@ LogicTree is a concurrent decision tree for online learning. You supply the pred
 
 ## Highlights
 
-- **Concurrent:** `train` and `predict` can run at the same time; internals use `dashmap` for scalable access.
+- **Concurrent:** `train` and `predict` can run at the same time; child maps use read-write locks.
 - **Online:** Incremental updates on every event; designed for always-on learning.
 - **Fallback Control:** You decide prediction depth. If a deeper path doesn’t exist or you choose a shallower depth, the parent predicts using its broader data. If a deeper node’s handler returns `None` (insufficient data), the tree automatically searches upward to the nearest ancestor that returns `Some`.
 - **Custom Handlers:** Implement `PredictionHandler<I, O>` to own state, define prediction logic, and decide when to prune.
