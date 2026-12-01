@@ -250,7 +250,11 @@ where
     /// Perform pruning of the tree per each handler's `should_prune()` logic.
     /// Returns true if the root node itself was pruned (entire tree empty).
     pub fn prune(&self) -> bool {
-        self.root.should_prune()
+        if self.root.should_prune() {
+            self.root.clear();
+            return true;
+        }
+        false
     }
 
     /// Return the count of nodes in this tree.
