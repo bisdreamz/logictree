@@ -118,6 +118,10 @@ where
         false
     }
 
+    pub(crate) fn clear(&self) {
+        self.children.write().clear();
+    }
+
     pub(crate) fn size(&self, leaf_only: bool) -> u32 {
         let children = self.children.read();
 
